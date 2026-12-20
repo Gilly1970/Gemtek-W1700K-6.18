@@ -32,10 +32,10 @@ NPU calls (mt76_npu_send_txrx_addr / rx_poll_complete).
  3 files changed, 38 insertions(+)
 
 diff --git a/mt7996/main.c b/mt7996/main.c
-index 3378bce..08b5df9 100644
+index e18c2f7c..a4a04aa3 100644
 --- a/mt7996/main.c
 +++ b/mt7996/main.c
-@@ -1308,6 +1308,10 @@ void mt7996_mac_sta_remove_link(struct mt7996_dev *dev,
+@@ -2017,6 +2017,10 @@ void mt7996_mac_sta_remove_link(struct mt7996_dev *dev,
  		if (phy)
  			phy->mt76->num_sta--;
  
@@ -43,14 +43,14 @@ index 3378bce..08b5df9 100644
 +		 * index can be reused by a reconnecting station */
 +		mt7996_npu_sta_remove(dev, &msta_link->wcid);
 +
- 		rcu_assign_pointer(msta->link[link_id], NULL);
- 		rcu_assign_pointer(dev->mt76.wcid[msta_link->wcid.idx], NULL);
- 		mt76_wcid_mask_clear(dev->mt76.wcid_mask, msta_link->wcid.idx);
+ 		if (msta_link->sta_rec_active || msta_link->sta_rec_reserved)
+ 			dev_warn(dev->mt76.dev,
+ 				 "wcid %d kept: its STA_REC was not torn down\n",
 diff --git a/mt7996/mt7996.h b/mt7996/mt7996.h
-index 02d770a..e6ecd5b 100644
+index b89d94a9..3b3c2ca2 100644
 --- a/mt7996/mt7996.h
 +++ b/mt7996/mt7996.h
-@@ -1014,6 +1014,7 @@ int __mt7996_npu_hw_init(struct mt7996_dev *dev);
+@@ -1408,6 +1408,7 @@ int __mt7996_npu_hw_init(struct mt7996_dev *dev);
  int mt7996_npu_hw_init(struct mt7996_dev *dev);
  int mt7996_npu_hw_stop(struct mt7996_dev *dev);
  int mt7996_npu_rx_queues_init(struct mt7996_dev *dev);
@@ -58,7 +58,7 @@ index 02d770a..e6ecd5b 100644
  #else
  static inline int __mt7996_npu_hw_init(struct mt7996_dev *dev)
  {
-@@ -1034,6 +1035,11 @@ static inline int mt7996_npu_rx_queues_init(struct mt7996_dev *dev)
+@@ -1428,6 +1429,11 @@ static inline int mt7996_npu_rx_queues_init(struct mt7996_dev *dev)
  {
  	return 0;
  }
@@ -71,7 +71,7 @@ index 02d770a..e6ecd5b 100644
  
  #endif
 diff --git a/mt7996/npu.c b/mt7996/npu.c
-index b8006b8..737d619 100644
+index 3fb9f39c..3a105f86 100644
 --- a/mt7996/npu.c
 +++ b/mt7996/npu.c
 @@ -197,6 +197,34 @@ static int mt7996_npu_txrx_offload_init(struct mt7996_dev *dev,
@@ -111,4 +111,3 @@ index b8006b8..737d619 100644
  {
 -- 
 2.43.0
-

@@ -24,23 +24,19 @@ produces no log output (no alarming warning) in a normal build.
  1 file changed, 5 insertions(+), 2 deletions(-)
 
 diff --git a/mt7996/mac.c b/mt7996/mac.c
-index 367b51a..bda0afa 100644
+index 84ae212..5f23121 100644
 --- a/mt7996/mac.c
 +++ b/mt7996/mac.c
-@@ -1312,8 +1312,11 @@ mt7996_mac_tx_free(struct mt7996_dev *dev, void *data, int len)
+@@ -1578,8 +1578,11 @@ mt7996_mac_tx_free(struct mt7996_dev *dev, void *data, int len)
  		u32 msdu, info;
  		u8 i;
  
 -		if (WARN_ON_ONCE((void *)cur_info >= end))
--			return;
 +		if ((void *)cur_info >= end) {
 +			pr_debug("mt7996: tx_free truncated, count=%u total=%u len=%d ver=%u\n",
 +				 count, total, len, ver);
-+			break;
+ 			break;
 +		}
  		/* 1'b1: new wcid pair.
  		 * 1'b0: msdu_id with the same 'wcid pair' as above.
  		 */
--- 
-2.43.0
-

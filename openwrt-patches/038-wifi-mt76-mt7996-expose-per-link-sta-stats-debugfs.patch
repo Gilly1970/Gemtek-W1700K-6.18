@@ -19,13 +19,14 @@ file. Counters are u32 and wrap; use modular deltas.
 
 Signed-off-by: Gilly <gilroyscott1970@gmail.com>
 ---
- mt7996/debugfs.c | 79 ++++++++++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 79 insertions(+)
+ mt7996/debugfs.c | 80 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 80 insertions(+)
+
 diff --git a/mt7996/debugfs.c b/mt7996/debugfs.c
-index 3780760a..e973bee1 100644
+index 081dca2..32e7cf4 100644
 --- a/mt7996/debugfs.c
 +++ b/mt7996/debugfs.c
-@@ -597,6 +597,44 @@ mt7996_tx_stats_show(struct seq_file *file, void *data)
+@@ -711,6 +711,44 @@ mt7996_tx_stats_show(struct seq_file *file, void *data)
  
  DEFINE_SHOW_ATTRIBUTE(mt7996_tx_stats);
  
@@ -40,8 +41,8 @@ index 3780760a..e973bee1 100644
 +	seq_printf(file, "rx_ampdu_bytes: %u\n", mib->rx_ampdu_bytes_cnt);
 +	seq_printf(file, "rx_ampdu_valid_subframe_bytes: %u\n",
 +		   mib->rx_ampdu_valid_subframe_bytes_cnt);
-+	seq_printf(file, "tx_mpdu_attempts: %u\n", mib->tx_mpdu_attempts_cnt);
-+	seq_printf(file, "tx_mpdu_success: %u\n", mib->tx_mpdu_success_cnt);
++	seq_printf(file, "tx_mpdu_attempts: %llu\n", mib->tx_mpdu_attempts_cnt);
++	seq_printf(file, "tx_mpdu_success: %llu\n", mib->tx_mpdu_success_cnt);
 +}
 +
 +static int
@@ -70,18 +71,18 @@ index 3780760a..e973bee1 100644
  enum {
  	MT_QUEUE_PORT_HIF,
  	MT_QUEUE_PORT_CPU,
-@@ -1001,6 +1039,8 @@ int mt7996_init_debugfs(struct mt7996_dev *dev)
+@@ -1272,6 +1310,8 @@ int mt7996_init_debugfs(struct mt7996_dev *dev)
  	debugfs_create_file("xmit-queues", 0400, dir, dev,
  			    &mt7996_xmit_queues_fops);
  	debugfs_create_file("tx_stats", 0400, dir, dev, &mt7996_tx_stats_fops);
 +	debugfs_create_file("band_bytes", 0400, dir, dev,
 +			    &mt7996_band_bytes_fops);
+ 	debugfs_create_atomic_t("tx_nokey_drops", 0400, dir,
+ 				&dev->tx_nokey_drops);
  	debugfs_create_file("sys_recovery", 0600, dir, dev,
- 			    &mt7996_sys_recovery_ops);
- 	debugfs_create_file("fw_debug_wm", 0600, dir, dev, &fops_fw_debug_wm);
-@@ -1189,11 +1229,51 @@ static const struct file_operations fops_fixed_rate = {
- 	.llseek = default_llseek,
- };
+@@ -1609,11 +1649,51 @@ static int mt7996_link_sta_epcs_show(struct seq_file *s, void *data)
+ 
+ DEFINE_SHOW_ATTRIBUTE(mt7996_link_sta_epcs);
  
 +static int
 +mt7996_link_sta_stats_show(struct seq_file *s, void *data)
@@ -128,6 +129,6 @@ index 3780760a..e973bee1 100644
  	debugfs_create_file("fixed_rate", 0600, dir, link_sta, &fops_fixed_rate);
 +	debugfs_create_file("stats", 0400, dir, link_sta,
 +			    &mt7996_link_sta_stats_fops);
+ 	debugfs_create_file("epcs", 0400, dir, link_sta,
+ 			    &mt7996_link_sta_epcs_fops);
  }
- 
- #endif

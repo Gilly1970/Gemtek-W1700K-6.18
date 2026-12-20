@@ -14,9 +14,15 @@ address when it differs. Avoid duplicate flushes for non-MLO stations.
 
 Signed-off-by: Daniel Pawlik <pawlik.dan@gmail.com>
 ---
+ airoha_offload.h | 14 ++++++++++++++
+ mt7996/main.c    | 30 ++++++++++++++++++++++++++++++
+ 2 files changed, 44 insertions(+)
+
+diff --git a/airoha_offload.h b/airoha_offload.h
+index 4d23cbb7..f9928a23 100644
 --- a/airoha_offload.h
 +++ b/airoha_offload.h
-@@ -21,6 +21,8 @@
+@@ -21,6 +21,8 @@ struct airoha_ppe_dev {
  		void (*check_skb)(struct airoha_ppe_dev *dev,
  				  struct sk_buff *skb, u16 hash,
  				  bool rx_wlan);
@@ -25,7 +31,7 @@ Signed-off-by: Daniel Pawlik <pawlik.dan@gmail.com>
  	} ops;
  
  	void *priv;
-@@ -42,6 +44,13 @@
+@@ -42,6 +44,13 @@ static inline void airoha_ppe_dev_check_skb(struct airoha_ppe_dev *dev,
  {
  	dev->ops.check_skb(dev, skb, hash, rx_wlan);
  }
@@ -39,22 +45,24 @@ Signed-off-by: Daniel Pawlik <pawlik.dan@gmail.com>
  #else
  static inline struct airoha_ppe_dev *airoha_ppe_get_dev(struct device *dev)
  {
-@@ -61,6 +70,11 @@
- static inline void airoha_ppe_dev_check_skb(struct airoha_ppe_dev *dev,
- 					    struct sk_buff *skb, u16 hash,
+@@ -63,6 +72,11 @@ static inline void airoha_ppe_dev_check_skb(struct airoha_ppe_dev *dev,
  					    bool rx_wlan)
-+{
-+}
+ {
+ }
 +
 +static inline void airoha_ppe_dev_flush_flows_by_mac(struct airoha_ppe_dev *dev,
 +						     const u8 *addr)
- {
- }
++{
++}
  #endif
+ 
+ #define NPU_NUM_CORES		8
+diff --git a/mt7996/main.c b/mt7996/main.c
+index 6d0d926a..115a4502 100644
 --- a/mt7996/main.c
 +++ b/mt7996/main.c
-@@ -1192,6 +1192,33 @@
- 	return 0;
+@@ -1969,6 +1969,33 @@ mt7996_sta_epcs_sync(struct mt7996_dev *dev, struct mt7996_sta *msta)
+ 			    &dev->epcs_slot[slot].set);
  }
  
 +static void mt7996_ppe_flush_sta_addr(struct mt7996_dev *dev, const u8 *addr)
@@ -87,13 +95,15 @@ Signed-off-by: Daniel Pawlik <pawlik.dan@gmail.com>
  void mt7996_mac_sta_remove_link(struct mt7996_dev *dev,
  				struct ieee80211_sta *sta,
  				unsigned int link_id, bool flush)
-@@ -1202,6 +1229,9 @@
- 	msta_link = mt76_dereference(msta->link[link_id], &dev->mt76);
+@@ -1980,6 +2007,9 @@ void mt7996_mac_sta_remove_link(struct mt7996_dev *dev,
  	if (!msta_link)
  		return;
-+
+ 
 +	/* Same-BSS reassoc often skips FDB move; flush PPE on STA teardown. */
 +	mt7996_ppe_flush_sta(dev, sta, link_id);
- 
- 	spin_lock_bh(&dev->mt76.sta_poll_lock);
- 	if (!list_empty(&msta_link->wcid.poll_list))
++
+ 	/* mac80211 disables EPCS first, and the firmware keeps the priority
+ 	 * of a wcid that leaves with it
+ 	 */
+-- 
+2.43.0
